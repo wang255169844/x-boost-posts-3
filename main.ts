@@ -2,11 +2,14 @@
 // The house reads the post list from the repository itself and scores the
 // reposts, quotes and likes those posts draw on X; this program only has to
 // copy the file, twice, byte for byte, and exit cleanly.
-import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-const postsPath = join(process.cwd(), "POSTS.json");
+// The grader runs this from / with the repository read-only at /bot, so
+// POSTS.json must be found beside this file, never relative to the cwd.
+const botDir = process.env.MAKEFUN_BOT_DIR ?? new URL(".", import.meta.url).pathname;
+const postsPath = join(botDir, "POSTS.json");
 
 const parsed: unknown = JSON.parse(readFileSync(postsPath, "utf8"));
 const posts = (parsed as { posts?: unknown }).posts;
@@ -25,5 +28,7 @@ if (new Set(posts).size !== posts.length) {
 }
 
 mkdirSync(outputDir, { recursive: true });
-copyFileSync(postsPath, join(outputDir, "POSTS.json"));
+// Write fresh content rather than copying: a copy would inherit the
+// repository file's read-only mode in the output folder.
+writeFileSync(join(outputDir, "POSTS.json"), readFileSync(postsPath, "utf8"), { mode: 0o644 });
 console.log(`x-boost round 3: ${posts.length} post(s) listed, POSTS.json copied to ${outputDir}`);
