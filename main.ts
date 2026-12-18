@@ -18,6 +18,11 @@ for (const post of posts) {
     throw new Error(`not a post address: ${String(post)}`);
   }
 }
+// Each quote must bind a different pool post, so a duplicated address in
+// the list would waste a slot; refuse it here instead of at grading time.
+if (new Set(posts).size !== posts.length) {
+  throw new Error("POSTS.json lists the same post address twice");
+}
 
 mkdirSync(outputDir, { recursive: true });
 copyFileSync(postsPath, join(outputDir, "POSTS.json"));
